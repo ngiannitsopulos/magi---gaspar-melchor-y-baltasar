@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "magi",
+  "description": "Los Reyes Magos: tres skills que blindan, ordenan y aceleran una aplicación web antes de que salga a producción.",
+  "owner": {
+    "name": "Nicoladis Giannitsopulos"
+  },
+  "plugins": [
+    {
+      "name": "magi",
+      "description": "Tres skills que trabajan juntas sobre cualquier aplicación web. gaspar audita la seguridad hasta dejarla demostrada (modelo de amenaza, inventario de TODA ruta, IDOR, inyección, identidad, secretos, datos personales). melchor define y cuestiona la arquitectura (toda la lógica en el backend, el navegador nunca toca la base, trade-offs calibrados al proyecto, dominio, API, pruebas). baltasar optimiza las tres capas midiendo antes y después y razonando en órdenes de complejidad. Cada una empieza calibrando el proyecto concreto en vez de recitar un checklist.",
+      "author": {
+        "name": "Nicoladis Giannitsopulos"
+      },
+      "category": "development",
+      "source": "./plugins/magi",
+      "homepage": "https://github.com/ngiannitsopulos/magi---gaspar-melchor-y-baltasar"
+    }
+  ]
+}
