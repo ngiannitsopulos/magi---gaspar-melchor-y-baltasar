@@ -66,8 +66,8 @@ adversarialmente** y entrega pruebas, no opiniones.
 - `identidad-sesiones-secretos.md` — claims no autoritativos, firma asimétrica,
   modelos de permiso, OAuth/OIDC, 2FA, contraseñas y sesiones
 - `vectores-clasicos.md` — inyección, XSS, CSRF, recorrido de rutas,
-  deserialización, inyección a modelos de IA, condiciones de carrera, lógica de
-  negocio
+  deserialización, inyección a modelos de IA, seguridad de agentes (MCP) y RAG,
+  condiciones de carrera, lógica de negocio
 - `superficie-expuesta.md` — límites de tasa, CORS, CSP, webhooks, subidas, SSRF,
   agotamiento de recursos, GraphQL y WebSocket
 - `baas-y-datos.md` — RLS que no protege, funciones publicadas por HTTP, grants,

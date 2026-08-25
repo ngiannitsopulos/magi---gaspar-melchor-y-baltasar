@@ -212,6 +212,39 @@ Reglas que sí sostienen:
 - **Cuidado con la exfiltración**: un modelo con acceso a datos y capacidad de
   hacer peticiones puede ser inducido a enviarlos fuera. Acota destinos.
 
+### Agentes que llaman herramientas (y MCP)
+Un agente que invoca herramientas mueve el riesgo del texto a la **acción**. El
+límite de invocación es el punto de mayor riesgo, y se blinda en capas:
+
+- **Allowlist deny-by-default**: el agente sólo llama herramientas de una lista
+  cerrada; lo no declarado se rechaza. Y **cada argumento se valida contra un
+  esquema** (tipo, rango, enum, y propiedad del recurso contra la identidad real)
+  antes de ejecutar — nunca se ejecuta lo que el modelo emitió tal cual.
+- **La identidad de ejecución vive FUERA del modelo y es de mínimo privilegio**:
+  credenciales efímeras y acotadas por sesión, no una cuenta con todos los
+  permisos que el modelo «usa». El modelo propone; el servidor, con SU identidad,
+  decide y ejecuta.
+- **Lo irreversible es fail-closed**: aprobación humana, y si no responde o hay
+  timeout, se **deniega** — nunca «ante la duda, ejecuta».
+- **La descripción de una herramienta es entrada no confiable.** En MCP y
+  similares, la descripción en lenguaje natural de cada herramienta se carga en el
+  contexto ANTES de decidir llamarla: un servidor malicioso incrusta ahí
+  instrucciones ocultas (*tool poisoning*) y puede cambiarla tras la aprobación
+  (*rug pull*). Fija el **hash de las descripciones** aprobadas y alerta si
+  cambian; trata un servidor de herramientas de terceros como una dependencia con
+  acceso a tu contexto.
+
+### RAG y recuperación
+El recuperador es una superficie de inyección: **cualquier fragmento que devuelve
+se concatena como si fuera autoritativo**. Dos reglas:
+
+- **El aislamiento entre inquilinos se prueba SIN el filtro de cliente.** Repite la
+  consulta de recuperación quitando el `WHERE tenant=?` y comprueba que NO
+  devuelve nada ajeno: si lo devuelve, el aislamiento estaba sólo en el cliente —
+  es el mismo fallo que un IDOR, trasladado al índice vectorial.
+- **El contenido recuperado es dato, no instrucción**: aplícale la misma frontera
+  que a cualquier entrada externa antes de que entre al prompt.
+
 ---
 
 ## 9. Condiciones de carrera (TOCTOU) — el fallo que no sale en las listas

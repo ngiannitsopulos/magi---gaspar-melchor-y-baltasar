@@ -207,8 +207,12 @@ Cinco bloques:
   `GET` muta.**
 - **Clickjacking, redirección abierta, recorrido de rutas, deserialización
   insegura, XXE y bombas de expansión.**
-- **Inyección de instrucciones a modelos de IA**: la identidad nunca sale del
-  modelo, y sus argumentos se validan como los de un formulario.
+- **Inyección de instrucciones a modelos de IA, y seguridad de agentes**: la
+  identidad nunca sale del modelo y sus argumentos se validan como los de un
+  formulario; en agentes que llaman herramientas (incl. MCP), allowlist
+  deny-by-default, identidad de ejecución de mínimo privilegio fuera del modelo, lo
+  irreversible fail-closed, y la descripción de cada herramienta es entrada no
+  confiable. En RAG, el aislamiento por inquilino se prueba sin el filtro.
 - **Condiciones de carrera (TOCTOU)**: la comprobación y el efecto son **una sola
   operación** (`UPDATE ... WHERE condición RETURNING`), nunca un `if` antes.
 - **Fallos de lógica de negocio**: cantidades negativas, saltarse pasos,

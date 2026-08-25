@@ -285,6 +285,17 @@ más frecuente que existe, y no pasa por tu código.
   pull requests de forks.
 - **Revisa lo que se publica**: un paquete o una imagen que incluya el `.env`, el
   historial de git o claves de prueba.
+- **Confusión de dependencias**: si el gestor mezcla el registro privado con el
+  público, **gana la versión más alta** — un atacante publica tu paquete interno
+  en el registro público con un número mayor y se instala en su lugar. Ancla los
+  paquetes internos a su registro por *scope* (`.npmrc`; `--index-url` sin
+  `--extra-index-url` para lo privado en pip; mirror único en Maven) y registra de
+  forma defensiva los nombres internos en el registro público.
+- **Verifica la procedencia con identidad anclada**: un `cosign verify` a secas no
+  prueba nada — cualquiera firma. Ancla el emisor OIDC y la identidad del firmante
+  (`--certificate-identity-regexp`), y para artefactos propios exige atestación
+  SLSA (`slsa-verifier`, `gh attestation verify`) con *gate* fail-closed en el
+  pipeline.
 - **Integridad de subrecursos (SRI)** en todo script o estilo servido desde un
   tercero (`integrity=` + `crossorigin`): si el CDN se compromete y cambia el
   archivo, el navegador lo rechaza en vez de ejecutarlo. Lo que de verdad importa
