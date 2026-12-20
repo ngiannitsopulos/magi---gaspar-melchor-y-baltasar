@@ -280,7 +280,17 @@ más frecuente que existe, y no pasa por tu código.
 - `npm audit` / `pip-audit` / `cargo audit` en el pipeline, y **fija las
   versiones** (lockfile commiteado).
 - **Las acciones de CI van fijadas por SHA**, no por etiqueta: una etiqueta se
-  mueve.
+  mueve. Además, declara `permissions:` mínimas explícitas y `persist-credentials: false`
+  en el checkout — un compromiso de una acción de terceros (`tj-actions/changed-files`,
+  `CVE-2025-30066`) vuelca tokens del workflow si heredan permisos de más.
+- **Endurecimiento anti-gusanos npm** (`Shai-Hulud` 1.0/2.0, `CHAINDROP`; classic
+  tokens revocados en dic-2025): desactiva scripts de ciclo de vida
+  (`ignore-scripts=true` / `strictDepBuilds: true`), activa ventana de enfriamiento
+  (`minimumReleaseAge: 1440` en pnpm 11 / `min-release-age` en npm), bloquea
+  subdependencias exóticas (`blockExoticSubdeps: true`), publica desde CI con
+  **OIDC Trusted Publishing** + provenance (cero `NPM_TOKEN` estáticos; si hace
+  falta token, granular ≤90 días con 2FA), y complementa `npm audit` con análisis
+  conductual (`Socket`/`OSV`): en zero-days `audit` llega tarde.
 - **El secreto de CI tiene el alcance mínimo** y no se expone a los workflows de
   pull requests de forks.
 - **Revisa lo que se publica**: un paquete o una imagen que incluya el `.env`, el
@@ -295,7 +305,9 @@ más frecuente que existe, y no pasa por tu código.
   prueba nada — cualquiera firma. Ancla el emisor OIDC y la identidad del firmante
   (`--certificate-identity-regexp`), y para artefactos propios exige atestación
   SLSA (`slsa-verifier`, `gh attestation verify`) con *gate* fail-closed en el
-  pipeline.
+  pipeline. Parte de **imágenes base endurecidas** — **Docker Hardened Images
+  (DHI, Apache 2.0)** o **Distroless** — acompañadas de SBOM (`CycloneDX`) y
+  `OpenVEX` para filtrar CVEs realmente alcanzables.
 - **Integridad de subrecursos (SRI)** en todo script o estilo servido desde un
   tercero (`integrity=` + `crossorigin`): si el CDN se compromete y cambia el
   archivo, el navegador lo rechaza en vez de ejecutarlo. Lo que de verdad importa

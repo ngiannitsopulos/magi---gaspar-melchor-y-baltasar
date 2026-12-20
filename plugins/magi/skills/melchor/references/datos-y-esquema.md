@@ -135,6 +135,8 @@ partir de ahí el orden y los máximos mienten.
   ahí no se engancha nunca.
 - **Registra el actor real.** Si todo entra por el rol de servicio, el actor queda
   nulo salvo que el backend lo pase.
+- **En PostgreSQL 18, usa `OLD` y `NEW` en `RETURNING`** (`INSERT`/`UPDATE`/`DELETE`/`MERGE`)
+  para capturar estado previo y nuevo o validar transiciones en **1 RTT** sin `SELECT` previo ni CTE.
 - **Los diffs se calculan al leer**, no se guardan: guardarlos duplica el dato y
   se desincroniza.
 
@@ -150,6 +152,8 @@ partir de ahí el orden y los máximos mienten.
   en cuanto se corrige una tilde, y duplica a los homónimos. **El nombre es un
   dato editable.** Añade una llave y prefiérela.
 - **Las columnas generadas y los espejos que mantiene un trigger no se escriben.**
+  En PostgreSQL 18, `GENERATED ALWAYS AS (...) VIRTUAL` es el default (calcula al leer,
+  sin disco ni coste en escritura; indica `STORED` solo si necesitas indexar o persistir).
   El API tiene que **rechazar con un motivo** si llegan en un `PATCH`; ignorarlas
   en silencio hace creer a quien las mandó que se guardaron.
 
@@ -260,6 +264,21 @@ barato; un dato duplicado sin quien lo reconcilie es una contradicción esperand
   ningún constraint. Y lo que se filtra o se agrega, columna.
 - **Estado de máquina**: una columna con `CHECK`, y las transiciones válidas en un
   solo sitio (`dominio-y-consistencia.md` §4).
+
+### PostgreSQL 17/18 y búsqueda léxica (BM25)
+- **`uuidv7()` nativo (PG 18):** evita fragmentación B-tree sin extensión ni
+  generación en app; como expone el instante de alta, **conserva un ID público opaco**
+  cuando el momento de creación sea sensible.
+- **`OLD` / `NEW` en `RETURNING` (PG 18):** auditoría y validación de transiciones en 1 RTT.
+- **Columnas generadas `VIRTUAL` por defecto (PG 18):** cero disco y cero coste de
+  escritura; seguir rechazándolas si llegan en `PATCH`.
+- **`JSON_TABLE()` (PG 17):** proyecta `jsonb` como filas/columnas relacionales en
+  SQL para reportes o integraciones de solo lectura sin bajar el blob al backend.
+- **Checksums activados por defecto en `initdb` (PG 18):** detección temprana de
+  corrupción silenciosa sin configuración extra.
+- **Búsqueda BM25 — alerta de licencia:** **ParadeDB `pg_search` es AGPL-3.0**.
+  Valida compatibilidad legal antes de empaquetarlo en un producto comercial/SaaS;
+  si no procede, usa `tsvector` + `pg_trgm` nativos de PostgreSQL.
 
 ---
 

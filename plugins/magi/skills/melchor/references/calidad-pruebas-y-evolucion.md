@@ -89,6 +89,21 @@ Sin automatizar, ninguna regla de este documento sobrevive a un martes con prisa
 **Rápido o se salta.** Si el pipeline tarda 40 minutos, la gente empuja sin
 esperarlo. Los diez primeros minutos deben dar el 90 % de la señal.
 
+### Tooling moderno de verificación y contratos (2025–2026)
+- **TypeScript 6→7 (`tsgo`, compilador nativo Go):** ~9–13× más rápido en `tsc`, lo que
+  elimina la tentación de saltarse `tsc --noEmit` en CI. Antes de saltar desde 5.x,
+  revisa deprecaciones puente de TS 6 (como `baseUrl` y target ES5).
+- **Node.js 24 LTS (`Krypton`):** *type stripping* sin flag útil para scripts y tooling
+  (nunca reemplaza `tsc --noEmit` ni soporta `enum`/namespaces con código runtime) y
+  `AsyncContextFrame` por defecto para propagar `traceId`/tenant en `AsyncLocalStorage`.
+- **Zod v4:** menor bundle y parseo mucho más rápido; usa `zod/mini` (~1.9–2.4 KB gz)
+  en cliente y `z.toJSONSchema()` nativo (OpenAPI/LLMs/MCP). **Ojo:** `z.compile()`
+  (v4.5) usa `new Function()` (+~7 KB gz) y choca con CSP estricta sin `'unsafe-eval'`.
+- **Go 1.25 `testing/synctest`:** reloj virtual y burbujas de goroutines para eliminar
+  tests concurrentes *flaky*.
+- **Java 25 / Spring Framework 7 `JSpecify`:** *null-safety* estándar con
+  `org.jspecify.annotations.*` (sustituye semánticas JSR-305).
+
 ---
 
 ## 5. Desplegar sin miedo
@@ -201,6 +216,10 @@ plausible pero falsa cuesta días.
   los pagos dejaron de entrar.
 - **Una alerta sin destinatario no es una alerta**, y una que salta a diario ya no
   la lee nadie.
+- **Agentes IA y MCP:** adopta las **OpenTelemetry GenAI Semantic Conventions**
+  (`open-telemetry/semantic-conventions-genai`, spans `invoke_agent`/`chat`/`execute_tool`
+  y MCP/A2A) **siempre tras un wrapper propio** (siguen en estado *Development*) y
+  **censurando PII/prompts sensibles en origen** antes de emitir atributos de contenido.
 
 ---
 

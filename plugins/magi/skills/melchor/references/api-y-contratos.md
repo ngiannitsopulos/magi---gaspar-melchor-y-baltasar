@@ -188,6 +188,8 @@ aparecer valores nuevos y que hay que tener una rama por defecto; o versiona.
 - **Si el único cliente es tu frontend y se despliegan juntos**, no necesitas
   versionar: necesitas un contrato tipado y una prueba que falle si divergen. No
   pagues el coste de lo público para algo interno.
+- **En stack Java:** Spring Framework 7 / Spring Boot 4 incorporan versionado nativo
+  de API REST (path, header, query, media-type) con cabeceras de deprecación.
 
 ---
 
@@ -218,6 +220,16 @@ Serás el tercero de alguien. Devuélvele lo que te gustaría recibir:
   secuencia para que puedan ordenar.
 - **Una página donde el cliente vea los envíos y los reintente.** Es la diferencia
   entre una integración operable y un ticket de soporte cada semana.
+
+### Diseño de servidores MCP propios
+- **Pocas herramientas *task-shaped*, no un espejo 1:1 de REST:** usa *namespacing*
+  claro y salidas compactas (evita inflar el contexto del agente con JSON crudo).
+- **Errores accionables:** explica qué faltó o qué valor esperaba para que el agente
+  pueda autocorregirse sin entrar en bucles.
+- **`input_examples` junto al JSON Schema:** los ejemplos concretos reducen errores
+  de llamada mucho más que descripciones largas.
+- **Transporte y autenticación actuales:** **Streamable HTTP** con **OAuth 2.1 + PKCE
+  + RFC 9728/8707 + CIMD**. No uses HTTP+SSE legado ni RFC 7591 deprecado.
 
 ---
 

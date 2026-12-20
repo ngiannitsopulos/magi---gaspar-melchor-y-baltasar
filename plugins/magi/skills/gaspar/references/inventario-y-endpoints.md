@@ -22,8 +22,10 @@ real siempre es mayor. Enumera por **descubrimiento mecánico**, no por memoria.
 | Controladores (NestJS, Spring) | Decoradores `@Get/@Post/@Patch/@Delete/@Put` |
 | Routers (FastAPI, Express, Flask) | `@app.get`, `@router.post`, `app.use`, `router.METHOD` |
 | Filesystem routing (Next, Nuxt, SvelteKit) | `route.ts`/`+server.ts` y **cada método exportado** |
+| Frontera de proxy/middleware (Next.js) | `middleware.ts` y **`proxy.ts`** (Next.js 16, corre en Node.js) |
 | Server actions / RPC de framework | `"use server"`, funciones exportadas de módulos de acción |
 | Funciones del motor de datos | Funciones publicadas por HTTP (RPC), edge functions |
+| Servidores y clientes MCP | Configs `mcp.json`, proxies locales y endpoints MCP HTTP (cierra *Shadow MCPs*, `MCP09`) |
 | Trabajos y crones | Los que exponen un disparador HTTP manual |
 | Operación | Salud, métricas, depuración, admin, migraciones |
 
@@ -31,7 +33,8 @@ real siempre es mayor. Enumera por **descubrimiento mecánico**, no por memoria.
 # Ejemplos de barrido — adapta al stack, pero HAZ el barrido
 grep -rnE "@(Get|Post|Put|Patch|Delete)\(" src/            # decoradores
 grep -rnE "@(app|router)\.(get|post|put|patch|delete)\(" .  # routers
-find . -name "route.ts" -o -name "+server.ts"               # filesystem
+find . -name "route.ts" -o -name "+server.ts" -o -name "proxy.ts" -o -name "middleware.ts"  # filesystem y fronteras
+find . -name "mcp.json" -o -name ".mcp.json"                                                # MCP activos (MCP09)
 grep -rn "\"use server\"" src/                              # server actions
 ```
 
@@ -52,6 +55,9 @@ faltan 23 — y la vulnerabilidad vive en las que no miraste.
   reenvío del propio frontend, ese reenvío es una ruta y necesita su propia
   comprobación de origen y de sesión.
 - **Lo que sirve archivos**: descargas, avatares, adjuntos.
+- **Servidores y clientes MCP activos** (locales y remotos): documenta qué
+  servidores conecta cada app o estación, qué credenciales usan y con qué
+  alcance (`MCP09`). Todo MCP no inventariado es superficie ciega.
 
 ---
 

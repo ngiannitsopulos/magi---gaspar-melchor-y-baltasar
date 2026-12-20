@@ -296,6 +296,23 @@ Es la parte que no se ve y que explica la mitad de las degradaciones «sin causa
   create statistics s_ciudad (dependencies) on pais, ciudad from direcciones;
   ```
 
+### PostgreSQL 17/18: cambios con impacto directo en latencia y mantenimiento
+- **`VACUUM` TidStore (PG 17):** nueva estructura de memoria (hasta 20× menos RAM)
+  que **elimina el techo histórico de 1 GB** (`maintenance_work_mem`) en limpiezas
+  de tablas grandes con mucho churn.
+- **Async I/O + `io_method` (PG 18):** lecturas asíncronas (`io_uring` en Linux o
+  `worker` en contenedores restringidos; observable vía `pg_aios`) para `Seq Scan`,
+  `Bitmap Heap Scan` y `VACUUM` (hasta 3× en cargas limitadas por I/O).
+- **B-tree Skip Scan (PG 18):** aprovecha índices compuestos `(a, b)` aunque la
+  consulta omita la columna líder `a` cuando ésta tiene **baja cardinalidad**.
+  Matiza la regla de prefijo izquierdo, sin destruirla para líderes de alta
+  cardinalidad ni para patrones igualdad→rango.
+- **`OLD`/`NEW` en `RETURNING` (PG 18):** devuelve ambos estados en una sola
+  sentencia atómica (ahorra **1 RTT** frente a `SELECT` previo o CTE).
+- ***Eager-freeze* vacuum (PG 18):** `vacuum_max_eager_freeze_failure_rate` congela
+  proactivamente páginas *all-visible* en `VACUUM` normales, suavizando picos p99 de
+  los *aggressive vacuum* anti-wraparound.
+
 ---
 
 ## 11. Particionado y retención — el tamaño que no crece
@@ -361,6 +378,19 @@ Decisiones de modelado con consecuencias medibles:
 - **`NULL` no es «vacío»**: cambia el resultado de las comparaciones y de los
   agregados. Decide qué significa cada columna nula, o ponla `NOT NULL` con
   defecto.
+
+### Búsqueda vectorial e híbrida (RAG en PostgreSQL)
+- **Default <10 M vectores:** **`pgvector` HNSW + `hnsw.iterative_scan`** (v0.8.0+)
+  en lugar de `ivfflat` (que sufre *overfiltering* y devuelve menos de `LIMIT k`
+  filas con `WHERE tenant_id = ?`). Dimensiona RAM para que el grafo HNSW resida
+  en memoria.
+- **Búsqueda híbrida (denso + léxico) con RRF:** combina top-N vectorial y top-N
+  léxico mediante *Reciprocal Rank Fusion*: `1 / (k + rank)` (`k = 60`), directo en
+  SQL con CTEs, sin normalizar escalas incompatibles.
+- **Escala >10–50 M vectores / límite de RAM:** evalúa **`pgvectorscale`
+  (StreamingDiskANN, licencia PostgreSQL)** para servir desde NVMe y recortar RAM.
+- **Alerta legal BM25:** **ParadeDB `pg_search` es AGPL-3.0**. Valida compatibilidad
+  comercial antes de empaquetarlo o quédate con `tsvector` + `pg_trgm` nativos.
 
 ---
 

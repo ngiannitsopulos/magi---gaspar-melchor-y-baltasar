@@ -47,6 +47,11 @@ como de servidor y los **tipos y helpers puros se mueven a un archivo hermano** 
 el cliente sí puede importar. Los errores raros de compilación casi siempre son
 una división que faltó.
 
+> **Nota Next.js 16:** `proxy.ts` (ejecutado en runtime **Node.js**) reemplaza a
+> `middleware.ts` para delimitar la frontera de red/BFF. Además, el caching es
+> explícito y *opt-in* mediante `'use cache'` / Cache Components (`cacheComponents: true`)
+> — no aplica dentro de `proxy.ts`.
+
 ---
 
 ## 3. Datos: quién los tiene y quién los refresca

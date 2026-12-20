@@ -52,7 +52,10 @@ os.system(f"convert {ruta} salida.png")
 subprocess.run(["convert", ruta, "salida.png"], shell=False, timeout=30)
 ```
 **Nunca `shell=True` con datos de fuera.** Y si la herramienta acepta rutas,
-valida que la ruta esté dentro del directorio permitido (§6).
+valida que la ruta esté dentro del directorio permitido (§6). En Node 24+,
+`--permission` sirve como cinturón adicional de proceso, nunca como sandbox del
+sistema operativo (tuvo bypass de radix-tree, `CVE-2026-58043`): aísla con
+contenedor/OS.
 
 ### 1.4 Plantillas (SSTI)
 Renderizar una plantilla cuyo **contenido** viene del usuario permite ejecutar
@@ -67,6 +70,8 @@ motor con espacio aislado y lista blanca de funciones.
   falsificar entradas del log. Escapa o registra estructurado (JSON).
 - **Inyección de fórmulas en CSV**: un campo que empieza por `=`, `+`, `-` o `@` se
   ejecuta al abrir la hoja de cálculo. Prefija con `'` al exportar.
+- **Inyección en expresiones regulares**: antes de construir una `RegExp` dinámica
+  con entrada de usuario en JS/TS moderno, escapa con `RegExp.escape()`.
 
 ### Cómo se prueba
 Un valor con `' or 1=1--`, `"; drop`, `{{7*7}}`, `$(id)`, `\r\nX-Inyectada: 1` en
@@ -104,7 +109,8 @@ element.textContent = datos.nombre;
   en cualquier origen es una puerta abierta desde cualquier pestaña.
 - **CSP es la red de seguridad**, no la solución: reduce el daño de un XSS que se
   te escapó. Sin `'unsafe-inline'` en scripts, con `connect-src` acotado para que
-  no se pueda exfiltrar.
+  no se pueda exfiltrar. Ojo: `Zod v4.5` con `z.compile()` usa `new Function()` y
+  choca con una CSP estricta sin `'unsafe-eval'`.
 
 ### La consecuencia que decide el diseño de sesión
 **Con XSS, cualquier token accesible desde JavaScript se lee.** Por eso la sesión
@@ -119,6 +125,8 @@ petición originada por otro sitio.
 
 - **`SameSite=Strict`** cubre casi todo. **`Lax`** deja pasar navegaciones de nivel
   superior con `GET` — suficiente si ningún `GET` muta (que es como debe ser).
+  **Nota C5 (PWA):** `SameSite=Strict` rompe el login de una **PWA standalone**; en
+  ese caso se respeta `SameSite=Lax` (con cero `GET` mutantes).
 - **`SameSite=None`** (necesario en flujos incrustados o multi-dominio) **elimina
   la protección**: ahí el token anti-CSRF es obligatorio.
 - **Token anti-CSRF** con el patrón de doble envío o sincronizado, para toda
@@ -173,7 +181,9 @@ if not ruta.is_relative_to(BASE.resolve()):
 ```
 Y lo mismo al **descomprimir** un archivo subido (`zip slip`): una entrada con
 `../` escribe fuera del destino. Valida cada entrada antes de extraerla, y pon
-techo al tamaño descomprimido (una «bomba zip» llena el disco).
+techo al tamaño descomprimido (una «bomba zip» llena el disco). En Go 1.24+,
+usa `os.Root` para confinar operaciones de archivo a un directorio y evitar
+Path Traversal por symlinks o `..`.
 
 ---
 
@@ -187,6 +197,20 @@ techo al tamaño descomprimido (una «bomba zip» llena el disco).
   analizadores las traen encendidas.
 - **Bombas de expansión**: XML, JSON anidado o zip que explotan al procesarse. Pon
   límites de tamaño, profundidad y tiempo.
+- **React Server Components / Flight**: trata las Server Functions como superficie
+  crítica de deserialización — `CVE-2025-55182` (*React2Shell*, RCE pre-auth),
+  `CVE-2025-55183` (fuga de código fuente compilado → cero secretos literales en
+  Server Functions, todo por env/runtime) y `CVE-2025-55184` / `CVE-2025-67779`
+  (DoS en bucles recursivos; el primer parche resultó incompleto).
+- **`tarfile` en Python**: `filter="data"` tuvo bypasses de symlink y escritura
+  fuera de destino (`CVE-2025-4517`, `CVE-2025-4138`, `CVE-2025-8194`). Exige
+  CPython parcheado además del filtro.
+- **Restauración de `pg_dump` / `psql`**: no restaures dumps de orígenes no
+  confiables con un rol privilegiado (`CVE-2025-8714` permite inyectar comandos
+  ejecutados por `psql`). Mantén `libpq` y utilidades cliente parcheadas.
+- **Expresiones SpEL / `ELRequestMatcher` (Spring)**: nunca evalúes expresiones
+  SpEL construidas con entrada de usuario ni uses matchers con evaluación sin
+  restringir (RCE/DoS).
 
 ---
 
@@ -210,7 +234,14 @@ Reglas que sí sostienen:
 - **Separa datos de instrucciones** en el prompt y marca el contenido externo como
   no confiable — ayuda, pero **no es una barrera**: no le confíes nada crítico.
 - **Cuidado con la exfiltración**: un modelo con acceso a datos y capacidad de
-  hacer peticiones puede ser inducido a enviarlos fuera. Acota destinos.
+  hacer peticiones puede ser inducido a enviarlos fuera. Acota destinos y no
+  combines en la misma sesión, sin confirmación, tokens de lectura pública no
+  confiable con permisos de lectura/escritura privada.
+- **OWASP LLM 2025**: trata la salida del modelo como entrada no confiable antes
+  de renderizar HTML, Markdown, SQL o URLs (`LLM05`), y no metas secretos ni
+  reglas de autorización en el system prompt (`LLM07`).
+- **Telemetría (`OTel GenAI`)**: censura PII y secretos en origen antes de emitir
+  prompts u outputs a trazas y logs.
 
 ### Agentes que llaman herramientas (y MCP)
 Un agente que invoca herramientas mueve el riesgo del texto a la **acción**. El
@@ -225,7 +256,9 @@ límite de invocación es el punto de mayor riesgo, y se blinda en capas:
   permisos que el modelo «usa». El modelo propone; el servidor, con SU identidad,
   decide y ejecuta.
 - **Lo irreversible es fail-closed**: aprobación humana, y si no responde o hay
-  timeout, se **deniega** — nunca «ante la duda, ejecuta».
+  timeout, se **deniega** — nunca «ante la duda, ejecuta». La pantalla de
+  aprobación debe mostrar los **argumentos deterministas crudos** que se van a
+  ejecutar, nunca un resumen redactado por el LLM (`ASI09`).
 - **La descripción de una herramienta es entrada no confiable.** En MCP y
   similares, la descripción en lenguaje natural de cada herramienta se carga en el
   contexto ANTES de decidir llamarla: un servidor malicioso incrusta ahí
@@ -233,6 +266,23 @@ límite de invocación es el punto de mayor riesgo, y se blinda en capas:
   (*rug pull*). Fija el **hash de las descripciones** aprobadas y alerta si
   cambian; trata un servidor de herramientas de terceros como una dependencia con
   acceso a tu contexto.
+- **Controles agénticos (OWASP ASI01–ASI10)**: particiona la memoria persistente
+  y los scratchpads por tenant y sesión (`ASI06`: un documento externo no debe
+  contaminar sesiones futuras); autentica y propaga identidad/scopes reales entre
+  subagentes y orquestador (`ASI07`); fija topes duros de pasos, profundidad,
+  tiempo y costo con *circuit breakers* (`ASI08`) y un *kill-switch* (`ASI10`).
+- **Higiene y operación MCP (OWASP MCP Top 10)**: cero tokens estáticos en
+  `mcp.json` (`MCP01`); log estructurado y auditable de cada `tool_call` — actor,
+  tool, hash de args, tenant y resultado (`MCP08`); e inventario vivo de
+  servidores y clientes para detectar *Shadow MCPs* (`MCP09`).
+- **Clientes y proxies MCP locales**: no des por seguro `localhost`. Actualiza
+  `mcp-remote` (`CVE-2025-6514`, RCE vía `authorization_endpoint` malicioso) y
+  `MCP Inspector` (`CVE-2025-49596`, RCE cross-origin a `stdio`), y exige auth y
+  comprobación de `Origin` incluso en proxies locales.
+- **MCP HTTP remoto (Authorization Spec)**: trátalo como OAuth 2.1 Resource Server
+  con `PKCE S256`, descubrimiento vía **RFC 9728** (Protected Resource Metadata) y
+  **RFC 8414** (Authorization Server Metadata), y *step-up authorization* (`403` +
+  `insufficient_scope`); no uses registro dinámico RFC 7591 deprecado.
 
 ### RAG y recuperación
 El recuperador es una superficie de inyección: **cualquier fragmento que devuelve
@@ -317,7 +367,9 @@ suele ser la fuga más grande.
   cuenta pensado en «cuántas filas por hora es razonable».
 - **Identificadores no adivinables** hacia fuera: con enteros secuenciales, un
   `for` recorre el catálogo entero. UUID o un identificador público distinto del
-  interno.
+  interno. Ojo: `uuidv7()` (PostgreSQL 18) expone el timestamp de creación —
+  mantén un ID público opaco cuando eso importe (en PG 18 aprovecha también OAuth
+  2.0 nativo y checksums de datos activos).
 - **Detecta el patrón, no sólo el volumen**: barridos secuenciales, horarios
   raros, un cliente que pide páginas y nunca vuelve a la misma.
 - **Y decide qué haces cuando lo detectas** antes de que pase: ralentizar, exigir

@@ -164,6 +164,13 @@ deshacen el 2 y el 1 con acciones explícitas (reembolsar, liberar, cancelar).
 - **Y esto es caro.** Antes de montarlo, pregunta si de verdad hacen falta varios
   servicios: dentro de una base, una transacción resuelve lo mismo gratis.
 
+#### Árbol de decisión: Durable Execution
+1. **`Outbox` + BullMQ / Celery (por defecto):** jobs aislados (correo, PDF, webhooks) y consistencia DB→evento.
+2. **DBOS Transact (sobre tu propio Postgres) o Cloudflare Workflows (si ya corres en Workers):** escalón intermedio para flujos multi-paso o agentes IA con *human-in-the-loop* y esperas largas sin operar un clúster adicional.
+3. **Temporal / Restate:** solo para sagas críticas multi-equipo de larga duración o alta concurrencia stateful con equipo dedicado — **no por defecto** en monolitos modulares o SaaS PYME.
+
+> **No adoptar por defecto — Local-First / Sync Engines (ElectricSQL, Zero, PowerSync):** en B2B/CRM multi-tenant chocan con el backend único, dificultan la regla «CRUD no se cachea» y elevan el riesgo cross-tenant al espejar autorización en *Shapes* o *sync rules*. Reconsiderar solo ante requisito real de operación offline de campo o colaboración multiplayer.
+
 ---
 
 ## 6. El tiempo: el que más errores silenciosos produce

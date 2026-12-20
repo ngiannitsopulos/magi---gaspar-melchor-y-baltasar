@@ -439,6 +439,26 @@ Tres técnicas que convierten N operaciones en una:
   de subir el máximo de réplicas, o el autoescalado tumba la base justo en el pico
   (`capa-datos.md` §5).
 
+### Notas de rendimiento por runtime (2025–2026)
+- **Java 24/25 LTS:** **JEP 491** elimina el *pinning* de Virtual Threads en
+  bloques `synchronized` (desbloquea librerías JDBC/legacy); **JEP 506** (*Scoped
+  Values*) sustituye `ThreadLocal` de forma inmutable y **JEP 519** (*Compact Object
+  Headers*) reduce la huella de heap sin cambiar código.
+- **Go 1.25/1.26:** `GOMAXPROCS` *cgroup-aware* en contenedores (1.25), **Green Tea
+  GC** por defecto con −10–40 % de overhead de GC y llamadas **cgo ~−30 %** (1.26).
+- **No adoptar por defecto — Python 3.14 *free-threaded* (no-GIL):** en backends web
+  I/O-bound mantiene penalización single-thread de ~5–10 % y extensiones C no
+  thread-safe reactivan el GIL. Sigue usando `asyncio` + pools multi-worker/colas.
+
+### Rendimiento y observabilidad de agentes IA (checklist compacto)
+- [ ] **Prefijo estático cacheable** (*prompt/context caching*): sistema, esquema y
+      tools fijos al inicio; nada dinámico (fechas/IDs) que invalide la caché.
+- [ ] **Topes duros** de iteraciones/pasos, timeout total y presupuesto por flujo.
+- [ ] ***Spend caps*** y alertas por tenant/agente antes de exponer llamadas en bucle.
+- [ ] **Trazas OTel GenAI** (`open-telemetry/semantic-conventions-genai`, spans
+      `invoke_agent`/`chat`/`execute_tool`, tokens `reasoning` y `cache_read`) tras
+      **wrapper propio** (estado *Development*) y censurando PII en origen.
+
 ---
 
 ## 17. Antes de dar por buena una optimización de esta capa

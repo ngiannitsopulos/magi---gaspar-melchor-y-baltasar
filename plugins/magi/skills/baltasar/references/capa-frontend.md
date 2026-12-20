@@ -54,13 +54,17 @@ useEffect(() => {
 }, []);
 ```
 Aplica a cualquier valor que cambia por frame (Three.js: mutar en `useFrame` con
-refs, no React state). Respeta `prefers-reduced-motion` salvo en UNA instancia
-decorativa intencional.
+refs, no React state). **`prefers-reduced-motion` (regla dual):** obligatorio con
+versión suave en webs públicas y proyectos de terceros/WCAG; en **plataformas
+internas propias de Nicoladis** (`plataforma-interna`), prevalece su decisión
+explícita de animar siempre sin rama reducida.
 
-### Nada de `filter: blur` animado en transiciones
-Animar `filter: blur()` sobre el subárbol de una ruta fuerza repintado del árbol
-completo cada frame — la op más cara del compositor. Produce el tironeo justo al
-navegar. Quédate con `opacity` + un `translate` pequeño (solo composita).
+### Nada de `filter: blur` animado en rutas, overlays ni subárboles grandes
+Animar `filter: blur()` sobre el subárbol de una ruta, un overlay o un contenedor
+grande fuerza repintado del árbol completo cada frame — la op más cara del
+compositor y causa tironeo al navegar. Quédate con `opacity` + un `translate`
+pequeño (solo composita). Un **micro-blur `≤2px`** es aceptable exclusivamente en
+micro-elementos hoja (iconos o botones en un crossfade corto).
 
 ### Nunca desmontes por reloj lo que tiene una transición
 El patrón de "presencia animada" (montar → animar entrada → animar salida →
@@ -156,8 +160,11 @@ con respiro). Preferir loader visible > prefetch especulativo masivo.
 El prefetch que SÍ vale la pena es el **dirigido por INTENCIÓN** (hover/focus sobre
 un link o card, o entrada al viewport): precarga ruta + datos solo de lo que el
 usuario está a punto de tocar, en la ventana de ~200-300ms antes del click → la
-navegación se siente instantánea. La regla: prefetch por intención, no barrido
-masivo al montar. Detalle y patrones en `percepcion-y-espera.md` §5.
+navegación se siente instantánea. En MPAs y landings multi-página, usa la
+**Speculation Rules API** (`<script type="speculationrules">`) con
+`eagerness: "moderate"` para `prefetch`/`prerender` declarativo sin JS extra. La
+regla: prefetch por intención, no barrido masivo al montar. Detalle y patrones en
+`percepcion-y-espera.md` §5.
 
 ---
 
@@ -205,7 +212,10 @@ re-renderiza todo el shell sin cambio real de datos.
 
 - Listas largas virtualizadas (`react-virtual`/`react-window`) con overscan
   pequeño.
-- Filas memoizadas (`memo`) con callbacks estables (`useCallback`).
+- Filas memoizadas (`memo`) con callbacks estables (`useCallback`) cuando **no**
+  esté activo **React Compiler 1.0** (con el compilador habilitado, la memoización
+  es automática en build-time; deja `memo`/`useCallback` solo como *escape hatch*
+  puntual).
 - Paginación en servidor para colecciones grandes; no traer todo al cliente.
 
 ---
@@ -373,6 +383,14 @@ pantalla.
   bloqueando toda la respuesta.
 - **Poner en el borde algo que necesita tu base**: cada consulta cruza el planeta
   entero y sale peor que en tu región.
+
+### Next.js 16 (caching explícito y build)
+- **`'use cache'` / Cache Components (`cacheComponents: true`):** el caching pasa a
+  ser explícito y *opt-in* por archivo, componente o función async (PPR: shell estático
+  + streaming dinámico con `<Suspense>`). No asumas caching implícito de Next 14 ni
+  apliques `'use cache'` dentro de `proxy.ts` (que reemplaza a `middleware.ts` en
+  runtime Node.js).
+- **Turbopack** es el bundler estable y por defecto en `next dev` y `next build`.
 
 ---
 

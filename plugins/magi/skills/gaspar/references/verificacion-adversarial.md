@@ -114,6 +114,27 @@ curl -sI -H "Origin: https://evil.com" "$BASE/api/algo" | grep -i access-control
 curl -sI -H "Origin: https://app.midominio.com.evil.com" "$BASE/api/algo" | grep -i access-control-allow-origin
 ```
 
+### Normalización HTTP y bypass de routers
+Prueba rutas protegidas variando la forma de la petición; todas deben responder
+`401` igual que la ruta canónica (un `200` o `404` distinto delata desincronización
+entre middleware y router):
+```bash
+# 1 · Cabecera interna de Next.js (CVE-2025-29927): el proxy debe hacer stripping
+curl -s -o /dev/null -w '%{http_code}\n' -H "x-middleware-subrequest: middleware:middleware:middleware:middleware:middleware" "$BASE/admin"
+# 2 · Trailing slash y doble codificación (NestJS+Fastify, Spring EndpointRequest, Hono)
+for p in "/api/admin/" "/api/admin%2F" "/api/admin%252F" "/api//admin" "/api/./admin"; do
+  echo "$p → $(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$BASE$p")"
+done
+# 3 · Host malformado ("BadHost", Starlette CVE-2026-48710 → FastAPI y MCP Python)
+curl -s -o /dev/null -w '%{http_code}\n' -H "Host: evil.com/x?y#z" "$BASE/api/admin"
+```
+- En **Starlette / FastAPI / MCP Python**: exige `TrustedHostMiddleware` y
+  Starlette parcheado, verifica límites de campos/tamaño también en
+  `application/x-www-form-urlencoded` (`CVE-2026-54283`) y que `HTTPEndpoint`
+  declare `methods=` (sin mapear verbos en minúsculas a métodos internos).
+- En **Spring Boot**: comprueba que ningún **actuator** quede expuesto y prueba
+  `EndpointRequest`/`PathRequest` con *trailing slash*.
+
 ### Lo que llegó al navegador
 ```bash
 grep -rc "MI_SECRETO" .next/static/ dist/ build/ 2>/dev/null     # esperado: 0

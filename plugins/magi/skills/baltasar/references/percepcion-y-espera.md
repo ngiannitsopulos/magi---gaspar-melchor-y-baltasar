@@ -185,11 +185,14 @@ jerarquía. Si no ayuda a entender, sobra.
 - Anti-slop: nada de rebotes gratuitos, nada que se mueva "porque sí", nada de
   páginas que animan todo a la vez al cargar. El movimiento sirve a la tarea.
 
-## 10. `prefers-reduced-motion` (obligatorio)
+## 10. `prefers-reduced-motion` (regla dual)
 
-Respeta SIEMPRE la preferencia del sistema: reduce/elimina traslados y escalas
-grandes (mantén opacidad/cambios sutiles). Es accesibilidad y evita mareo
-vestibular.
+- **Webs públicas y proyectos de terceros / WCAG (obligatorio):** respeta SIEMPRE
+  la preferencia del sistema con una versión más suave (reduce/elimina traslados y
+  escalas grandes; mantén opacidad/cambios sutiles). Es accesibilidad y evita mareo
+  vestibular.
+- **Plataformas internas propias de Nicoladis (`plataforma-interna`):** prevalece
+  la decisión explícita del dueño de **animar siempre sin rama reducida**.
 ```css
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
