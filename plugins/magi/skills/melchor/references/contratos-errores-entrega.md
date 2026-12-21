@@ -142,6 +142,8 @@ instrumentar. Lo mínimo:
 cada incidente se investiga leyendo código y adivinando — y las hipótesis
 plausibles pero falsas cuestan días.
 
+- **Monitoreo ligero opcional (en reserva para cuando operes varios clientes en producción):** cuando ya no baste revisar logs a mano, sumar **Uptime Kuma** (open-source, 1 clic en Coolify, ~50 MB de RAM; vigila APIs, webs y SSL con alertas a Telegram/WhatsApp antes que el cliente) y **Sentry** (plan gratis) o **GlitchTip** (self-hosted) para capturar excepciones de frontend/backend con stacktrace y usuario exacto. Evitar sobre-ingeniería (Datadog, Prometheus/Grafana manuales, K8s o Jenkins) en equipos chicos o tráfico bajo.
+
 ---
 
 ## 8. Pruebas: cuáles valen la pena
