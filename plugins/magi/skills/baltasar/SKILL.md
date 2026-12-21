@@ -160,8 +160,15 @@ conocido**, es una foto que envejece sin avisar.
   peor que ser lento.
 - **La invalidación va DESPUÉS del commit**, nunca antes.
 - **La caché es opcional o es un punto único de fallo.**
-- **Redis es una caja de estructuras O(1)**, no un `GET`/`SET` de JSON: contadores
-  atómicos, cerrojos, conjuntos ordenados, HyperLogLog, pipelining y Lua.
+- **Redis / Valkey es una caja de estructuras O(1)**, no un `GET`/`SET` de JSON:
+  contadores atómicos, cerrojos, conjuntos ordenados, HyperLogLog, pipelining y
+  Lua. **Estándar de planificación/infraestructura:** `Valkey` 8 / 9.x
+  (`BSD-3-Clause`, *drop-in* `ioredis`), separando caché (`allkeys-lru`, 4–8
+  `io-threads`) de colas BullMQ (`noeviction`).
+- **Patrón Nubank Engineering (ene 2026):** Fase 1 táctica siempre (propagar
+  contexto validado `tenant`/`user`/`plan` + colapsar capas *pass-through*);
+  Fase 2 estructural (read-model CQRS orientado a eventos) solo con dolor real
+  medido en P90/P99.
 - **Colas con contrapresión, cola de fallidos e idempotencia.** Una cola sin techo
   es un fallo diferido.
 - **Agrupa, coalesce y añade jitter**: lote en vez de N, una sola petición en

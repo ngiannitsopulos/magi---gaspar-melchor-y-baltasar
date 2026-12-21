@@ -238,6 +238,11 @@ Para agregaciones caras que toleran minutos de retraso.
 - Deja escrito **cuándo se refresca y qué antigüedad puede tener**: una vista
   materializada sin política de refresco es un dato viejo que nadie sabe que es
   viejo.
+- **Cuándo dar el salto a *read-model* CQRS (Patrón Nubank Engineering, ene 2026):**
+  solo cuando se mida dolor real en **P90/P99** (p. ej. contadores de inbox por
+  webhooks, agregados pesados PG + Valkey o integraciones externas lentas), con
+  fallback síncrono controlado. En CRUDs normales sobre PG 17/18, quédate en la
+  optimización táctica de `capa-backend.md` §2.
 
 ### Fan-out: escribir para muchos, o leer para uno
 La decisión clásica de cualquier bandeja, muro o feed:

@@ -99,7 +99,15 @@ beneficios.
   modelar todavía».
 - **Documental** cuando la forma varía de verdad por documento y no hay
   relaciones que consultar.
-- **Clave-valor** para lo caliente y efímero.
+- **Clave-valor** para lo caliente y efímero — **estándar de infraestructura:
+  `Valkey` 8 / 9.x (`BSD-3-Clause`)** como *drop-in* compatible con `ioredis` sin
+  cambios: en Coolify v4 / Hetzner `valkey/valkey:9.1.5-alpine` o
+  `9.2.2-alpine` (siempre parche ≥ 9-dic-2026) con volumen persistente en
+  `/data`; en cloud administrado, **AWS ElastiCache for Valkey** o **GCP
+  Memorystore for Valkey**. Separa siempre la instancia de caché/rate-limit
+  (`allkeys-lru`, 4–8 `io-threads`) de la de colas BullMQ
+  (`maxmemory-policy noeviction`, donde los scripts Lua siguen siendo
+  single-thread).
 - **Y no es exclusivo**: `jsonb` dentro de una tabla relacional cubre la mayoría de
   los casos «flexibles» sin renunciar a nada.
 
@@ -218,6 +226,15 @@ Una decisión de una vía se documenta en el repositorio, corto y en el momento:
 Lo valioso a seis meses vista no es la decisión —eso se ve en el código—: es
 **qué se descartó y por qué**, y **qué la invalidaría**. Sin esa última línea,
 nadie sabe nunca si sigue siendo válida.
+
+### Arquitectura viva (repos medianos y grandes)
+Para mantener visibilidad sin caja negra cuando el sistema crece más allá de un
+puñado de módulos:
+- **`LikeC4` (`docs/architecture/*.c4`)**: diagramas de arquitectura como código,
+  sincronizados en hitos mayores y validados en CI con `npx likec4 build`.
+- **`Graphify` (`GRAPH_REPORT.md` / `graph.json`)**: grafo navegable de
+  dependencias y relaciones reales del repositorio para detectar acoplamientos
+  ocultos antes de refactorizar.
 
 ---
 

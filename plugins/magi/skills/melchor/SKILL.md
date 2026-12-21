@@ -213,6 +213,9 @@ tercera ya es tarde.
   detrás de una interfaz propia.
 - **El servicio no conoce HTTP.** El acceso a datos vive detrás de algo con nombre
   de dominio.
+- **Patrón Nubank Engineering (ene 2026):** propagar contexto validado
+  (`tenant`/`user`/`plan`) y colapsar capas *pass-through* siempre; reservar
+  read-models CQRS orientados a eventos solo para dolor real medido en P90/P99.
 - **Fail-closed en todo**: si falta la configuración, se rechaza.
 - **Idempotencia** donde algo puede llegar dos veces.
 - **Terceros fallan**: timeouts, reintentos con backoff, degradación.
@@ -253,6 +256,9 @@ tercera ya es tarde.
   de seguridad y lo que ya se rompió.
 - **El nivel más rentable es el de integración**, con base de verdad.
 - **Separa desplegar de activar** con banderas que tienen dueño y fecha.
+- **Arquitectura viva** en repos medianos/grandes: `docs/architecture/*.c4`
+  (`LikeC4` + `npx likec4 build` en CI) y `Graphify` (`GRAPH_REPORT.md` /
+  `graph.json`) para mantener visibilidad sin caja negra.
 - **Deuda medida por lo que cuesta**, no por lo fea que es.
 - **El comentario más valioso** es el que explica por qué algo que parece un error
   no lo es.

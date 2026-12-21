@@ -147,7 +147,7 @@ lado.
 
 ---
 
-## 4. Dónde probar
+## 4. Dónde probar y stack DAST legítimo
 
 - **Producción sólo lo no destructivo**: peticiones sin credencial, cabeceras,
   lectura del bundle. Nada que escriba, borre o consuma cuota.
@@ -159,9 +159,30 @@ lado.
   abierto donde importa.
 - **Sin autorización explícita del dueño, no se prueba contra un sistema ajeno.**
 
+### Stack DAST recomendado (determinista primero, IA opcional después)
+| Capa | Herramienta | Licencia | Dónde corre |
+|---|---|---|---|
+| **Base determinista en CI** | **`Nuclei`** (templates propios + OWASP/CVEs) + tests de integración negativos cross-tenant | `MIT` | CI / PR |
+| **Inspección / DAST interactivo** | **`Caido`** u **`OWASP ZAP`** | Comercial/Free · `Apache-2.0` | Staging |
+| **Complemento IA opcional** | **`Shannon`** (CLI local) o **`PentestGPT`** (si se requiere `MIT`) | `AGPL-3.0` · `MIT` | Solo staging aislado con datos sintéticos |
+
+- **Prohibido** correr agentes ofensivos (IA o escáneres intrusivos) contra
+  producción.
+- **Prohibido** instalar forks no mantenidos de herramientas dadas de baja.
+
 ---
 
-## 5. La prueba que impide la regresión
+## 5. Recibo HTTP literal obligatorio y prueba de regresión
+
+**Prohibido marcar un hallazgo crítico o alto** (IDOR, bypass de auth, fuga
+cross-tenant, XSS, CORS) como «corregido» o «verificado» sin **evidencia literal
+reproducible**:
+- el *request* y *response* HTTP exactos (código de estado, cabeceras relevantes
+  y cuerpo/fragmento redactado solo de secretos reales), **o**
+- un **test de regresión automatizado** que falle antes del fix y pase después.
+
+Una frase como «se revisó el código», «parece cerrado» o «el middleware lo cubre»
+**no cierra un hallazgo**.
 
 Un fix de seguridad sin test se vuelve a abrir. Cada fix cerrado deja **una
 prueba automatizada** que falla si alguien deshace el cambio:
@@ -207,7 +228,9 @@ Después de cada lote, antes de seguir:
 ## 7. El informe — formato
 
 Cuatro bloques. Cada hallazgo cerrado lleva **cómo se demostró**, y esa columna
-no admite «se revisó el código».
+no admite «se revisó el código» ni resúmenes vagos: exige **recibo HTTP literal**
+(request + response exactos) o **test de regresión** que fallaba antes y pasa
+después.
 
 ```markdown
 ## Cerrado

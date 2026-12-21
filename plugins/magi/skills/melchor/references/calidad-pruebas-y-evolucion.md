@@ -85,6 +85,9 @@ Sin automatizar, ninguna regla de este documento sobrevive a un martes con prisa
 - **Reglas propias del proyecto**: que ningún controlador acceda al repositorio
   directamente, que ninguna variable secreta lleve el prefijo público. Una regla de
   lint personalizada vale por cien menciones en una revisión.
+- **Arquitectura viva**: si el repo mantiene `docs/architecture/*.c4`, valida en
+  CI con `npx likec4 build` (complementado con `Graphify`: `GRAPH_REPORT.md` /
+  `graph.json` en repos medianos/grandes).
 
 **Rápido o se salta.** Si el pipeline tarda 40 minutos, la gente empuja sin
 esperarlo. Los diez primeros minutos deben dar el 90 % de la señal.

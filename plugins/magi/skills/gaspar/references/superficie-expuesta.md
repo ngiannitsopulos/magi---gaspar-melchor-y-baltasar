@@ -308,6 +308,14 @@ más frecuente que existe, y no pasa por tu código.
   pipeline. Parte de **imágenes base endurecidas** — **Docker Hardened Images
   (DHI, Apache 2.0)** o **Distroless** — acompañadas de SBOM (`CycloneDX`) y
   `OpenVEX` para filtrar CVEs realmente alcanzables.
+- **Extensión `SPDX` sobre `CycloneDX` (política de licencias OSS fail-closed):**
+  al generar el SBOM `CycloneDX` en CI, evalúa las expresiones `SPDX` de todas las
+  dependencias (incluidas transitivas) y bloquea automáticamente si incumplen:
+  - **Permitidas (OK):** `MIT`, `Apache-2.0`, `BSD-2-Clause`/`BSD-3-Clause`, `ISC`.
+  - **Revisión manual obligatoria:** `LGPL-*`, `MPL-2.0`.
+  - **Bloqueo automático en SaaS/productos comerciales:** `GPL-*`, `AGPL-*`, `SSPL-*`
+    en dependencias transitivas o empaquetadas (salvo excepción legal firmada y
+    arquitectura aislada).
 - **Integridad de subrecursos (SRI)** en todo script o estilo servido desde un
   tercero (`integrity=` + `crossorigin`): si el CDN se compromete y cambia el
   archivo, el navegador lo rechaza en vez de ejecutarlo. Lo que de verdad importa

@@ -75,6 +75,20 @@ rápido** entre procesos/workers:
   no pongas ahí la fuente de verdad de negocio. Es la capa caliente y efímera, no
   el registro.
 
+### `Valkey` 8 / 9.x — estándar de infraestructura y planificación
+- **Coolify v4 / Hetzner:** usa `valkey/valkey:9.1.5-alpine` o `9.2.2-alpine`
+  (siempre parche ≥ 9-dic-2026, licencia `BSD-3-Clause`) con volumen persistente
+  montado en `/data`.
+- **Compatibilidad:** `ioredis` funciona como *drop-in* sin cambios de código.
+- **Tuning de throughput y p99:** en cargas de caché, rate-limit y pub-sub,
+  habilita **4–8 `io-threads`** (+35–40 % de throughput y menor latencia p99).
+- **Cloud administrado:** prefiere **AWS ElastiCache for Valkey** o **GCP
+  Memorystore for Valkey**.
+- **Aislamiento para colas BullMQ:** mantén una **instancia dedicada** con
+  `maxmemory-policy noeviction`, separada de la instancia de caché
+  (`allkeys-lru`). Recuerda que los scripts Lua de BullMQ siguen ejecutándose en
+  **single-thread**, por lo que `io-threads` no paraleliza esa lógica.
+
 ---
 
 ## 2. Middleware y overhead por request
@@ -84,6 +98,22 @@ rápido** entre procesos/workers:
 - Instrumentación temporal (timing, perf logging) debe estar **gateada por env
   flag** (default off) tras la fase de diagnóstico — no dejarla loggeando en cada
   request del hot path.
+
+### Patrón Nubank Engineering (ene 2026) — Optimización Táctica + CQRS Event-Driven Read-Model
+- **Fase 1 · Táctica (aplicar siempre, sin infraestructura nueva):**
+  - **Propagar contexto ya validado** (`tenant`, `user`, `plan`) desde el
+    middleware/guard hasta las capas internas en lugar de re-consultarlo en cada
+    salto.
+  - **Colapsar capas *pass-through*** sin semántica de dominio que solo añaden
+    saltos, asignaciones y coste de depuración.
+- **Fase 2 · Estructural (solo donde se mida dolor real en P90/P99):**
+  - **Caché persistido activo / *read-model* orientado a eventos (CQRS)** con
+    **fallback síncrono controlado** hacia la fuente primaria.
+  - Reservado en BraidOps para: (1) métricas y contadores de inbox alimentados
+    por webhooks, (2) agregados pesados (`MATERIALIZED VIEW` o tabla proyección
+    en PG + Valkey/Redis), o (3) integraciones externas lentas.
+  - **Evita sobre-ingeniería** en CRUDs normales que un monolito sobre PostgreSQL
+    17/18 resuelve sin capas adicionales.
 
 ---
 

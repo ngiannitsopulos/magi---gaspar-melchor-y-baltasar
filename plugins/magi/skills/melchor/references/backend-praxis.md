@@ -66,6 +66,24 @@ vayan directas a una consulta optimizada** (o a una vista). No hace falta montar
 una arquitectura con nombre para eso: basta reconocer que son dos caminos con
 necesidades distintas y no forzarlos al mismo molde.
 
+### Patrón Nubank Engineering (ene 2026) — Optimización Táctica + CQRS Event-Driven Read-Model
+Dos fases estrictamente ordenadas para no pagar complejidad distribuida antes de tiempo:
+1. **Fase 1 · Táctica (aplicar siempre, sin infraestructura nueva):**
+   - **Propagar contexto ya validado** (`tenant`, `user`, `plan`) desde el
+     middleware/guard hasta el servicio y el repositorio, en lugar de
+     re-consultarlo en cada salto o capa.
+   - **Colapsar capas *pass-through*** que no aportan semántica de dominio,
+     validación ni frontera de test real.
+2. **Fase 2 · Estructural (solo donde se mida dolor real en P90/P99):**
+   - Caché persistido activo o *read-model* orientado a eventos (**CQRS**) con
+     **fallback síncrono controlado** hacia la fuente primaria.
+   - **Dónde sí en BraidOps / monolitos PG 17/18:** métricas y contadores de
+     inbox alimentados por webhooks, agregados pesados (`MATERIALIZED VIEW` o
+     tabla de proyección en PG + Valkey/Redis) o lecturas sobre integraciones
+     externas lentas.
+   - **Dónde no:** evitar sobre-ingeniería en CRUDs normales que PG 17/18
+     resuelve en milisegundos con un buen índice.
+
 ---
 
 ## 3. La capa de servicio

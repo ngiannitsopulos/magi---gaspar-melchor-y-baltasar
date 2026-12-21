@@ -127,12 +127,18 @@ vez de en la dependencia. **Lee la función completa.**
 
 Y al revés, que es peor: un endpoint que *parece* protegido y no lo está. La
 prueba manda sobre la lectura. `references/verificacion-adversarial.md` trae la
-batería completa.
+batería completa, la regla del **recibo HTTP literal obligatorio** y el stack
+DAST legítimo (`Nuclei` en CI, `Caido`/`OWASP ZAP` en staging).
 
 **Regla de oro:** nunca compruebes un permiso *llamando* a la cosa protegida y
 viendo que falla. Muchas veces el fallo interno y el permiso denegado son
 indistinguibles, y **lo abierto se lee como cerrado**. Comprueba contra el
 catálogo de permisos, no contra el resultado.
+
+**Recibo literal obligatorio:** prohibido marcar un hallazgo crítico o alto
+(IDOR, bypass de auth, fuga cross-tenant, XSS, CORS) como «corregido» o
+«verificado» sin evidencia literal reproducible — *request* y *response* exactos,
+o test de regresión automatizado que falle antes y pase después.
 
 ### FASE 5 · Blindar por lotes verificados
 
@@ -266,6 +272,9 @@ Cinco bloques:
 
 ### 9 · Cadena de suministro → `superficie-expuesta.md`
 - Auditoría de dependencias en el pipeline y versiones fijadas.
+- SBOM `CycloneDX` en CI extendido con política de licencias **`SPDX` fail-closed**
+  (`MIT`/`Apache-2.0`/`BSD`/`ISC` OK; `LGPL`/`MPL` revisión manual;
+  `GPL`/`AGPL`/`SSPL` bloqueo automático en transitivas de SaaS/comercial).
 - Acciones de CI fijadas por SHA; secretos de CI con alcance mínimo y fuera de los
   workflows de forks.
 - Revisa qué se publica: una imagen o un paquete con `.env`, historial o claves de
